@@ -39,6 +39,19 @@ Some sites serve a single file whose video or audio codec MP4 cannot hold.
 OpenMedia remuxes it without re-encoding, so the conversion fails. Choose
 **MKV**, which accepts almost any codec, and download again.
 
+## Downloads from a site suddenly stop working
+
+Video sites change often, and yt-dlp ships a fix soon after. The API
+container installs the newest yt-dlp each time it starts, unless
+`OPENMEDIA_AUTO_UPDATE_YTDLP=false`, so restart it:
+
+```bash
+docker compose restart api
+```
+
+A restart drops the queue and finished files that have not been saved yet,
+so save those first.
+
 ## API unreachable
 
 Check that both containers are running and healthy:
