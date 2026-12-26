@@ -86,7 +86,8 @@ export function isTrimmed(
   options: DraftOptions,
   duration: number | null,
 ): boolean {
-  if (options.trim === null || duration === null) return false;
+  if (options.trim === null) return false;
+  if (duration === null) return true;
   return options.trim.start > 0 || options.trim.end < duration;
 }
 

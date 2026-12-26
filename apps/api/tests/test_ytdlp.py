@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
+from yt_dlp import YoutubeDL  # type: ignore[import-untyped]
 
 from app.config import Settings
 from app.errors import ApiError
@@ -58,7 +59,7 @@ def test_mp4_prefers_compatible_codecs_for_a_chosen_format() -> None:
     command = build_download_command(
         request_for(parse_download_options({"format_id": "137"}))
     )
-    assert value_after(command, "-f") == "137+bestaudio[ext=m4a]/137+bestaudio/best"
+    assert value_after(command, "-f") == "137+bestaudio[ext=m4a]/137+bestaudio/137/best"
     assert value_after(command, "-S") == "vcodec:h264,acodec:aac"
     assert value_after(command, "--merge-output-format") == "mp4"
 
@@ -119,6 +120,34 @@ def test_trim_subtitles_metadata_and_cookies() -> None:
     assert value_after(command, "--cookies") == "/tmp/job/.cookies.txt"
 
 
+def test_chosen_format_is_kept_when_the_site_has_no_separate_audio() -> None:
+    command = build_download_command(
+        request_for(parse_download_options({"format_id": "http-360"}))
+    )
+    combined_formats = [
+        {
+            "format_id": f"http-{height}",
+            "height": height,
+            "vcodec": "h264",
+            "acodec": "aac",
+            "ext": "mp4",
+            "url": URL,
+        }
+        for height in (360, 1080)
+    ]
+    select = YoutubeDL({"quiet": True}).build_format_selector(
+        value_after(command, "-f")
+    )
+    selected = select(
+        {
+            "formats": combined_formats,
+            "has_merged_format": False,
+            "incomplete_formats": False,
+        }
+    )
+    assert [entry["format_id"] for entry in selected] == ["http-360"]
+
+
 def test_wav_skips_thumbnail_embedding() -> None:
     command = build_download_command(
         request_for(parse_download_options({"format": "audio", "audio_format": "wav"}))
@@ -134,6 +163,12 @@ def test_info_command_ends_with_separator_and_url() -> None:
         "--",
         URL,
     ]
+
+
+def test_info_command_lists_a_playlist_without_extracting_its_videos() -> None:
+    command = build_info_command(URL, None, "")
+    assert "--flat-playlist" in command
+    assert value_after(command, "--playlist-end") == "1"
 
 
 @pytest.mark.parametrize(

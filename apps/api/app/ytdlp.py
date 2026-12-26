@@ -18,7 +18,7 @@ from .validation import DownloadOptions
 
 PROGRESS_TEMPLATE = (
     f"download:{PROGRESS_MARKER} %(progress.downloaded_bytes)s %(progress.total_bytes)s "
-    "%(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s"
+    "%(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s %(info.ext)s"
 )
 MEDIA_OUTPUT_TEMPLATE = "media.%(ext)s"
 INFO_TIMEOUT_SECONDS = 60.0
@@ -126,7 +126,8 @@ def _seconds(value: float) -> str:
 def _video_arguments(options: DownloadOptions) -> list[str]:
     if options.format_id:
         selector = (
-            f"{options.format_id}+bestaudio[ext=m4a]/{options.format_id}+bestaudio/best"
+            f"{options.format_id}+bestaudio[ext=m4a]/{options.format_id}+bestaudio"
+            f"/{options.format_id}/best"
         )
     elif options.quality_height:
         height = options.quality_height
@@ -228,6 +229,9 @@ def build_info_command(url: str, cookies_file: Path | None, proxy: str) -> list[
         *base_command(),
         "-J",
         "--no-playlist",
+        "--flat-playlist",
+        "--playlist-end",
+        "1",
         "--no-warnings",
         *_network_arguments(cookies_file, proxy),
         "--",

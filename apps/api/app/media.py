@@ -126,7 +126,7 @@ def start_download() -> tuple[Response, int]:
 @media.get("/jobs")
 def list_jobs() -> Response:
     jobs = current_services().jobs
-    return jsonify(jobs=[jobs.to_json(job) for job in jobs.list_jobs()])
+    return jsonify(jobs=jobs.list_json())
 
 
 @media.get("/status/<job_id>")

@@ -7,14 +7,14 @@ from app.progress import (
 
 
 def test_parses_a_full_progress_line() -> None:
-    sample = parse_progress_line("OMPROGRESS 1048576 4194304 NA 524288.5 6")
+    sample = parse_progress_line("OMPROGRESS 1048576 4194304 NA 524288.5 6 mp4")
     assert sample == ProgressSample(
         downloaded_bytes=1048576, total_bytes=4194304, speed_bps=524288.5, eta_seconds=6
     )
 
 
 def test_falls_back_to_the_size_estimate() -> None:
-    sample = parse_progress_line("OMPROGRESS 100 NA 400.0 NA NA")
+    sample = parse_progress_line("OMPROGRESS 100 NA 400.0 NA NA mp4")
     assert sample is not None
     assert (sample.total_bytes, sample.speed_bps, sample.eta_seconds) == (
         400,
@@ -26,6 +26,10 @@ def test_falls_back_to_the_size_estimate() -> None:
 def test_ignores_other_output() -> None:
     assert parse_progress_line("[youtube] abc: Downloading webpage") is None
     assert parse_progress_line("OMPROGRESS 1 2") is None
+
+
+def test_ignores_subtitle_downloads() -> None:
+    assert parse_progress_line("OMPROGRESS 5000 5000 NA 1000 0 vtt") is None
 
 
 def test_detects_postprocessing_lines() -> None:

@@ -138,4 +138,10 @@ describe('options', () => {
       ),
     ).toBe(true);
   });
+
+  it('keeps a trim when the duration is unknown', () => {
+    expect(
+      isTrimmed({ ...readyItem().options, trim: { start: 3, end: 9 } }, null),
+    ).toBe(true);
+  });
 });

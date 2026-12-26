@@ -280,6 +280,11 @@ class JobManager:
                 self._jobs.values(), key=lambda job: job.created_at, reverse=True
             )
 
+    def list_json(self) -> list[dict[str, object]]:
+        with self._lock:
+            positions = self._queue_positions()
+            return [self.to_json(job, positions) for job in self.list_jobs()]
+
     def known_job_ids(self) -> set[str]:
         with self._lock:
             return set(self._jobs)
@@ -291,10 +296,11 @@ class JobManager:
             if job.status is JobStatus.QUEUED
         ]
 
-    def queue_position(self, job: Job) -> int:
-        with self._lock:
-            queued = self._queued_in_order()
-        return queued.index(job) + 1 if job in queued else 0
+    def _queue_positions(self) -> dict[str, int]:
+        return {
+            job.job_id: position
+            for position, job in enumerate(self._queued_in_order(), start=1)
+        }
 
     def _expires_at(self, job: Job) -> datetime | None:
         if job.status is not JobStatus.DONE or job.finished_at is None:
@@ -303,8 +309,13 @@ class JobManager:
             minutes=self._runtime.store.current().retention_minutes
         )
 
-    def to_json(self, job: Job) -> dict[str, object]:
+    def to_json(
+        self, job: Job, positions: Mapping[str, int] | None = None
+    ) -> dict[str, object]:
         with self._lock:
+            queue_positions = (
+                self._queue_positions() if positions is None else positions
+            )
             return {
                 "job_id": job.job_id,
                 "url": job.url,
@@ -315,7 +326,7 @@ class JobManager:
                 "eta_seconds": job.eta_seconds,
                 "downloaded_bytes": job.downloaded_bytes,
                 "total_bytes": job.total_bytes,
-                "queue_position": self.queue_position(job),
+                "queue_position": queue_positions.get(job.job_id, 0),
                 "options": job.options.to_json(),
                 "filename": job.filename,
                 "files": [entry.to_json() for entry in job.files],
