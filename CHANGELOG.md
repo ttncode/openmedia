@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/ttncode/openmedia/compare/v1.0.0...v1.0.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* keep the chosen quality, honest progress and fast playlist detection ([#4](https://github.com/ttncode/openmedia/issues/4)) ([1a1edd1](https://github.com/ttncode/openmedia/commit/1a1edd1daabf06b3f3d0c5b7341b12e684de9236))
+
 ## 1.0.0 (2026-09-14)
 
 
