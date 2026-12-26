@@ -101,7 +101,10 @@ def make_manager(
 
 def test_successful_download_collects_named_files(settings: Settings) -> None:
     script = ProcessScript(
-        ["OMPROGRESS 50 100 NA 1000 5", '[Merger] Merging formats into "media.mp4"'],
+        [
+            "OMPROGRESS 50 100 NA 1000 5 mp4",
+            '[Merger] Merging formats into "media.mp4"',
+        ],
         {"media.mp4": 30, "media.vi.srt": 5},
     )
     manager = make_manager(settings, script)
@@ -176,6 +179,7 @@ def test_concurrency_limit_queues_and_releases(settings: Settings) -> None:
         )
     )
     assert manager.to_json(second)["queue_position"] == 1
+    assert [entry["queue_position"] for entry in manager.list_json()] == [1, 0]
     script.release.set()
     assert manager.wait_until_idle(5)
     assert (first.status, second.status) == (JobStatus.DONE, JobStatus.DONE)
@@ -204,7 +208,9 @@ def test_raising_concurrency_starts_queued_jobs(settings: Settings) -> None:
 def test_cancelling_a_running_job_stops_the_process_and_removes_files(
     settings: Settings,
 ) -> None:
-    script = ProcessScript(["OMPROGRESS 10 100 NA NA NA"], {"media.mp4": 1}, hold=True)
+    script = ProcessScript(
+        ["OMPROGRESS 10 100 NA NA NA mp4"], {"media.mp4": 1}, hold=True
+    )
     manager = make_manager(settings, script)
     job = manager.submit(URL, "x", parse_download_options({}))
     assert wait_until(lambda: len(script.processes) == 1)

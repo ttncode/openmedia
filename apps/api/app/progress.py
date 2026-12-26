@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 
 PROGRESS_MARKER = "OMPROGRESS"
-PROGRESS_FIELD_COUNT = 6
+PROGRESS_FIELD_COUNT = 7
+SUBTITLE_EXTENSIONS = frozenset(
+    {"vtt", "srt", "ass", "lrc", "ttml", "dfxp", "sbv", "json3", "srv1", "srv2", "srv3"}
+)
 POSTPROCESSOR_TAGS = (
     "[Merger]",
     "[ExtractAudio]",
@@ -44,7 +47,9 @@ def parse_progress_line(line: str) -> ProgressSample | None:
     parts = line.split()
     if len(parts) != PROGRESS_FIELD_COUNT or parts[0] != PROGRESS_MARKER:
         return None
-    downloaded, total, estimate, speed, eta = (_number(token) for token in parts[1:])
+    if parts[-1] in SUBTITLE_EXTENSIONS:
+        return None
+    downloaded, total, estimate, speed, eta = (_number(token) for token in parts[1:-1])
     return ProgressSample(
         downloaded_bytes=_whole(downloaded),
         total_bytes=_whole(total if total is not None else estimate),
